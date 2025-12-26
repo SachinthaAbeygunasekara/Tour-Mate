@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "576472668892",
+    "project_id": "tourmate-103a0",
+    "storage_bucket": "tourmate-103a0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:576472668892:android:8808befb554d86a695f219",
+        "android_client_info": {
+          "package_name": "com.example.tourmate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGRHv1yFXF8FOKQ68ho_Ef0tcq0960tgc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
