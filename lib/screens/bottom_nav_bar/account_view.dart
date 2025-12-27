@@ -3,7 +3,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:persistent_bottom_nav_bar/persistent_bottom_nav_bar.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 import 'package:tourmate/screens/Student/connection_view.dart';
 import 'package:tourmate/screens/bottom_nav_bar/personal_info.dart';
@@ -14,7 +13,6 @@ import 'package:tourmate/utils/enums.dart';
 import '../../cloud_service/local_storage.dart';
 import '../../models/all_student_data.dart';
 import '../../services/get_student_data_service.dart';
-import '../../utils/app_constants.dart';
 import '../../utils/app_images.dart';
 import '../../utils/common_data.dart';
 import '../../widgets/card_widgets/image_card_widgets.dart';
@@ -26,9 +24,9 @@ import '../Admin/home_view/payments_view.dart';
 import '../Parent/search_connection_view.dart';
 
 class AccountView extends BaseView {
-  bool? showAppBar;
+  final bool? showAppBar;
 
-  AccountView({super.key, this.showAppBar = false});
+  const AccountView({super.key, this.showAppBar = false});
 
   @override
   _AccountViewState createState() => _AccountViewState();
@@ -70,205 +68,233 @@ class _AccountViewState extends BaseViewState<AccountView> {
                 Consumer<GetStudentDataService>(
                   builder: (_, studentData, __) {
                     // userData = studentData.user;
-                    return studentData.isLoading
-                        ? Stack(
-                            children: [
-                              Positioned(
-                                bottom: 0,
-                                child: PageLoadingWidget(
-                                  pageLoading: AppImages.walking,
+                    // Show loading only if the provider is loading AND we don't have cached user data.
+                    if (studentData.isLoading && _userData == null) {
+                      return Stack(
+                        children: [
+                          Positioned(
+                            bottom: 0,
+                            child: PageLoadingWidget(
+                              pageLoading: AppImages.walking,
+                            ),
+                          ),
+                          Align(alignment: Alignment.center, child: PageLoadingWidget()),
+                        ],
+                      );
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        CircleAvatar(
+                          radius: 14.w,
+                          backgroundColor: AppColors.whiteColor,
+                          child: CachedNetworkImage(
+                            imageUrl: studentData.user?.registerDetails
+                                    ?.userImageUrl ??
+                                AppCommonData.default_img_url,
+                            imageBuilder: (context, imageProvider) =>
+                                Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                image: DecorationImage(
+                                  image: imageProvider,
+                                  fit: BoxFit.cover,
                                 ),
                               ),
-                              Align(
-                                  alignment: Alignment.center,
-                                  child: PageLoadingWidget()),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              CircleAvatar(
-                                radius: 14.w,
-                                backgroundColor: AppColors.whiteColor,
-                                child: CachedNetworkImage(
-                                  imageUrl: studentData.user?.registerDetails
-                                          ?.userImageUrl ??
-                                      AppCommonData.default_img_url,
-                                  imageBuilder: (context, imageProvider) =>
-                                      Container(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      image: DecorationImage(
-                                        image: imageProvider,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
+                            ),
+                            placeholder: (context, url) =>
+                                CirclePlaceHolder(
+                              radius: 14.w,
+                            ),
+                            errorWidget: (context, url, error) =>
+                                CirclePlaceHolder(
+                              radius: 14.w,
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 2.h,
+                        ),
+                        TitleTextWidget(
+                          title:
+                              "${studentData.user?.registerDetails?.firstName ?? ""} ${studentData.user?.registerDetails?.lastName ?? ""}",
+                          color: AppColors.primaryBackgroundColor,
+                          fontWeight: FontWeight.w700,
+                          size: 16.sp,
+                        ),
+                        SizedBox(
+                          height: 4.h,
+                        ),
+                        MenuListTileWidget(
+                          colorScheme: colorScheme,
+                          icon: CupertinoIcons.person,
+                          title: "Personal Info",
+                          onTap: () {
+                            PersistentNavBarNavigator.pushNewScreen(
+                              context,
+                              screen: PersonalInfoView(
+                                allStudentData: studentData.user,
+                              ),
+                              withNavBar: false,
+                              pageTransitionAnimation:
+                                  PageTransitionAnimation.fade,
+                            );
+                          },
+                        ),
+                        Visibility(
+                          visible: studentData.user?.userType ==
+                              UserRoleType.STUDENT.name,
+                          child: MenuListTileWidget(
+                              colorScheme: colorScheme,
+                              icon: CupertinoIcons.add_circled,
+                              title: "Connect With Parent",
+                              onTap: () {
+                                PersistentNavBarNavigator.pushNewScreen(
+                                  context,
+                                  screen: ConnectionView(
+                                    allStudentData: studentData.user,
                                   ),
-                                  placeholder: (context, url) =>
-                                      CirclePlaceHolder(
-                                    radius: 14.w,
-                                  ),
-                                  errorWidget: (context, url, error) =>
-                                      CirclePlaceHolder(
-                                    radius: 14.w,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                height: 2.h,
-                              ),
-                              TitleTextWidget(
-                                title:
-                                    "${studentData.user?.registerDetails?.firstName ?? ""} ${studentData.user?.registerDetails?.lastName ?? ""}",
-                                color: AppColors.primaryBackgroundColor,
-                                fontWeight: FontWeight.w700,
-                                size: 16.sp,
-                              ),
-                              SizedBox(
-                                height: 4.h,
-                              ),
-                              MenuListTileWidget(
+                                  withNavBar: false,
+                                  pageTransitionAnimation:
+                                      PageTransitionAnimation.fade,
+                                );
+                              }),
+                        ),
+                        Visibility(
+                          visible: studentData.user?.userType ==
+                                  UserRoleType.STUDENT.name ||
+                              studentData.user?.userType ==
+                                  UserRoleType.TEACHER.name,
+                          child: MenuListTileWidget(
+                              colorScheme: colorScheme,
+                              icon: CupertinoIcons.location_circle,
+                              title: "Trip History",
+                              onTap: () {
+                                PersistentNavBarNavigator.pushNewScreen(
+                                  context,
+                                  screen: TripHistoryView(),
+                                  withNavBar: false,
+                                  pageTransitionAnimation:
+                                      PageTransitionAnimation.fade,
+                                );
+                              }),
+                        ),
+                        Visibility(
+                          visible: studentData.user?.userType ==
+                              UserRoleType.PARENT.name,
+                          child: MenuListTileWidget(
+                              colorScheme: colorScheme,
+                              icon: CupertinoIcons.add_circled,
+                              title: "Connect with child",
+                              onTap: () {
+                                PersistentNavBarNavigator.pushNewScreen(
+                                  context,
+                                  screen: SearchConnectionView(),
+                                  withNavBar: false,
+                                  pageTransitionAnimation:
+                                      PageTransitionAnimation.fade,
+                                );
+                              }),
+                        ),
+                        // Replace the Visibility for "View Payments" with a Builder that
+                        // checks both the provider user and the locally cached _userData.
+                        Builder(
+                          builder: (context) {
+                            final bool visible = (studentData.user?.userType ==
+                                        UserRoleType.STUDENT.name) ||
+                                    (studentData.user?.userType ==
+                                        UserRoleType.PARENT.name) ||
+                                    (_userData?.userType ==
+                                        UserRoleType.STUDENT.name) ||
+                                    (_userData?.userType ==
+                                        UserRoleType.PARENT.name);
+
+                            if (!visible) return SizedBox();
+
+                            return MenuListTileWidget(
                                 colorScheme: colorScheme,
-                                icon: CupertinoIcons.person,
-                                title: "Personal Info",
-                                onTap: () {
+                                icon: CupertinoIcons.creditcard,
+                                title: "View Payments",
+                                onTap: () async {
+                                  String? filterId;
+
+                                  // Prefer the provider user info; fall back to locally cached user
+                                  final String? effectiveUserType =
+                                      studentData.user?.userType ??
+                                          _userData?.userType;
+
+                                  if (effectiveUserType ==
+                                      UserRoleType.PARENT.name) {
+                                    // For parents, try to get the selected child id from local storage
+                                    try {
+                                      filterId = await _appSharedData.getChildId();
+                                    } catch (_) {
+                                      filterId = _userData?.id ??
+                                          studentData.user?.id;
+                                    }
+                                  } else {
+                                    // For students (and other roles that should see payments), use their own id
+                                    filterId = studentData.user?.id ?? _userData?.id;
+                                  }
+
                                   PersistentNavBarNavigator.pushNewScreen(
                                     context,
-                                    screen: PersonalInfoView(
-                                      allStudentData: studentData.user,
+                                    screen: AllPaymentsView(
+                                      filterPayments: filterId,
                                     ),
                                     withNavBar: false,
                                     pageTransitionAnimation:
                                         PageTransitionAnimation.fade,
                                   );
+                                });
+                          },
+                        ),
+                        MenuListTileWidget(
+                            colorScheme: colorScheme,
+                            icon: Icons.logout,
+                            title: "Logout",
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Exit App'),
+                                  content: const Text(
+                                      'Are you sure you want to exit the application?'),
+                                  actions: <Widget>[
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context)
+                                              .pop(false),
+                                      child: const Text('No'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(true),
+                                      child: const Text('Yes'),
+                                    ),
+                                  ],
+                                ),
+                              ).then(
+                                (value) async {
+                                  if (value == true) {
+                                    await _appSharedData.clearAll();
+                                    if (mounted) {
+                                      PersistentNavBarNavigator
+                                          .pushNewScreen(
+                                        context,
+                                        screen: const SplashView(),
+                                        withNavBar: false,
+                                        pageTransitionAnimation:
+                                            PageTransitionAnimation.fade,
+                                      );
+                                    }
+                                  }
                                 },
-                              ),
-                              Visibility(
-                                visible: studentData.user?.userType ==
-                                    UserRoleType.STUDENT.name,
-                                child: MenuListTileWidget(
-                                    colorScheme: colorScheme,
-                                    icon: CupertinoIcons.add_circled,
-                                    title: "Connect With Parent",
-                                    onTap: () {
-                                      PersistentNavBarNavigator.pushNewScreen(
-                                        context,
-                                        screen: ConnectionView(
-                                          allStudentData: studentData.user,
-                                        ),
-                                        withNavBar: false,
-                                        pageTransitionAnimation:
-                                            PageTransitionAnimation.fade,
-                                      );
-                                    }),
-                              ),
-                              Visibility(
-                                visible: studentData.user?.userType ==
-                                        UserRoleType.STUDENT.name ||
-                                    studentData.user?.userType ==
-                                        UserRoleType.TEACHER.name,
-                                child: MenuListTileWidget(
-                                    colorScheme: colorScheme,
-                                    icon: CupertinoIcons.location_circle,
-                                    title: "Trip History",
-                                    onTap: () {
-                                      PersistentNavBarNavigator.pushNewScreen(
-                                        context,
-                                        screen: TripHistoryView(),
-                                        withNavBar: false,
-                                        pageTransitionAnimation:
-                                            PageTransitionAnimation.fade,
-                                      );
-                                    }),
-                              ),
-                              Visibility(
-                                visible: studentData.user?.userType ==
-                                    UserRoleType.PARENT.name,
-                                child: MenuListTileWidget(
-                                    colorScheme: colorScheme,
-                                    icon: CupertinoIcons.add_circled,
-                                    title: "Connect with child",
-                                    onTap: () {
-                                      PersistentNavBarNavigator.pushNewScreen(
-                                        context,
-                                        screen: SearchConnectionView(),
-                                        withNavBar: false,
-                                        pageTransitionAnimation:
-                                            PageTransitionAnimation.fade,
-                                      );
-                                    }),
-                              ),
-                              Visibility(
-                                visible: studentData.user?.userType ==
-                                        UserRoleType.STUDENT.name ||
-                                    studentData.user?.userType ==
-                                        UserRoleType.PARENT.name,
-                                child: MenuListTileWidget(
-                                    colorScheme: colorScheme,
-                                    icon: CupertinoIcons.creditcard,
-                                    title: "View Payments",
-                                    onTap: () async {
-                                      PersistentNavBarNavigator.pushNewScreen(
-                                        context,
-                                        screen: AllPaymentsView(
-                                          filterPayments:
-                                              studentData.user?.userType ==
-                                                      UserRoleType.PARENT.name
-                                                  ? await _appSharedData
-                                                      .getChildId()
-                                                  : _userData?.id,
-                                        ),
-                                        withNavBar: false,
-                                        pageTransitionAnimation:
-                                            PageTransitionAnimation.fade,
-                                      );
-                                    }),
-                              ),
-                              MenuListTileWidget(
-                                  colorScheme: colorScheme,
-                                  icon: Icons.logout,
-                                  title: "Logout",
-                                  onTap: () {
-                                    showDialog(
-                                      context: context,
-                                      builder: (context) => AlertDialog(
-                                        title: const Text('Exit App'),
-                                        content: const Text(
-                                            'Are you sure you want to exit the application?'),
-                                        actions: <Widget>[
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.of(context)
-                                                    .pop(false),
-                                            child: const Text('No'),
-                                          ),
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.of(context).pop(true),
-                                            child: const Text('Yes'),
-                                          ),
-                                        ],
-                                      ),
-                                    ).then(
-                                      (value) async {
-                                        if (value == true) {
-                                          await _appSharedData.clearAll();
-                                          if (mounted) {
-                                            PersistentNavBarNavigator
-                                                .pushNewScreen(
-                                              context,
-                                              screen: const SplashView(),
-                                              withNavBar: false,
-                                              pageTransitionAnimation:
-                                                  PageTransitionAnimation.fade,
-                                            );
-                                          }
-                                        }
-                                      },
-                                    );
-                                  }),
-                            ],
-                          );
+                              );
+                            }),
+                      ],
+                    );
                   },
                 ),
               ],

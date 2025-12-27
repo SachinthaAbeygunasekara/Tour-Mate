@@ -4,29 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:sizer/sizer.dart';
-import 'package:tourmate/models/request/all_users_data.dart';
 import 'package:tourmate/services/Trip/trip_data_service.dart';
 import 'package:tourmate/utils/app_colors.dart';
 import 'package:tourmate/utils/common_data.dart';
-import 'package:tourmate/utils/enums.dart';
 
-import '../../../cloud_service/local_storage.dart';
-import '../../../cloud_service/push_service.dart';
-import '../../../models/all_student_data.dart';
 import '../../../models/payment/paymets_with_users.dart';
-import '../../../services/user_register_service.dart';
 import '../../../utils/app_images.dart';
 import '../../../widgets/bottom_sheet/bottom_sheet.dart';
 import '../../../widgets/card_widgets/image_card_widgets.dart';
 import '../../../widgets/common/base_view.dart';
-import '../../../widgets/common/common_button.dart';
 import '../../../widgets/common/common_text_widgets.dart';
 import '../../../widgets/common_app_bar.dart';
 import '../../../widgets/page_loading_widget.dart';
 import '../../../widgets/text_fields/floating_text-field.dart';
 
 class AllPaymentsView extends BaseView {
-  String? filterPayments;
+  final String? filterPayments;
 
   AllPaymentsView({super.key, this.filterPayments});
 
@@ -35,9 +28,6 @@ class AllPaymentsView extends BaseView {
 }
 
 class _AllPaymentsViewState extends BaseViewState<AllPaymentsView> {
-  LocalDataSource _appSharedData = LocalDataSource();
-  AllStudentData? _userData;
-
   @override
   void initState() {
     super.initState();
@@ -64,12 +54,18 @@ class _AllPaymentsViewState extends BaseViewState<AllPaymentsView> {
               return bStartDate.compareTo(aStartDate); // Descending order
             });
 
-            if (widget.filterPayments != null) {
-              tripDataService.paymentsWithUsers
-                  ?.where(
-                      (payment) => payment.studentId == widget.filterPayments)
+            // Create a local filtered list so we can show filtered results when filterPayments is provided
+            List<PaymentsWithUsers>? filteredPayments = tripDataService.paymentsWithUsers;
+
+            if (widget.filterPayments != null && filteredPayments != null) {
+              filteredPayments = filteredPayments
+                  .where((payment) => payment.studentId == widget.filterPayments)
                   .toList();
             }
+
+            // Use a non-nullable list for safe indexing in the UI
+            final List<PaymentsWithUsers> items = filteredPayments ?? [];
+
             return tripDataService.isLoading
                 ? Stack(
                     children: [
@@ -87,26 +83,16 @@ class _AllPaymentsViewState extends BaseViewState<AllPaymentsView> {
                 : Column(
                     children: [
                       SingleChildScrollView(
-                        child: (_userData?.userType == UserRoleType.ADMIN &&
-                                    tripDataService.paymentsWithUsers != null &&
-                                    tripDataService
-                                        .paymentsWithUsers!.isNotEmpty) ||
-                                (widget.filterPayments != null &&
-                                    (_userData?.userType ==
-                                            UserRoleType.STUDENT ||
-                                        _userData?.userType ==
-                                            UserRoleType.PARENT))
+                        child: (items.isNotEmpty)
                             ? Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 3.w),
                                 child: ListView.builder(
                                   padding: EdgeInsets.symmetric(vertical: 2.h),
                                   physics: const NeverScrollableScrollPhysics(),
                                   shrinkWrap: true,
-                                  itemCount:
-                                      tripDataService.paymentsWithUsers?.length,
+                                  itemCount: items.length,
                                   itemBuilder: (context, index) {
-                                    PaymentsWithUsers? _detail = tripDataService
-                                        .paymentsWithUsers?[index];
+                                    final PaymentsWithUsers _detail = items[index];
                                     return Padding(
                                       padding: EdgeInsets.only(bottom: 1.h),
                                       child: ListTile(
@@ -123,8 +109,7 @@ class _AllPaymentsViewState extends BaseViewState<AllPaymentsView> {
                                         leading: CircleAvatar(
                                           radius: 7.w,
                                           child: CachedNetworkImage(
-                                            imageUrl: _detail?.userImageUrl ??
-                                                AppCommonData.default_img_url,
+                                            imageUrl: _detail.userImageUrl ?? AppCommonData.default_img_url,
                                             imageBuilder:
                                                 (context, imageProvider) =>
                                                     Container(
@@ -152,8 +137,7 @@ class _AllPaymentsViewState extends BaseViewState<AllPaymentsView> {
                                           CupertinoIcons.creditcard,
                                           size: 20.sp,
                                         ),
-                                        title: Text(
-                                          _detail?.userName ?? "",
+                                        title: Text(_detail.userName ?? "",
                                           style: TextStyle(
                                             fontSize: 12.sp,
                                             fontWeight: FontWeight.normal,
@@ -163,7 +147,7 @@ class _AllPaymentsViewState extends BaseViewState<AllPaymentsView> {
                                         subtitle: Padding(
                                           padding: EdgeInsets.only(top: 0.1.h),
                                           child: Text(
-                                            _detail?.date ?? "",
+                                            _detail.date,
                                             style: TextStyle(
                                                 fontWeight: FontWeight.w400,
                                                 fontSize: 11.sp,
@@ -249,7 +233,7 @@ class _AllPaymentsViewState extends BaseViewState<AllPaymentsView> {
         useRootNavigator: true,
         useSafeArea: true,
         context: context,
-        barrierColor: AppColors.primaryBackgroundColor.withOpacity(0.5),
+        barrierColor: AppColors.primaryBackgroundColor.withAlpha((0.5 * 255).toInt()),
         backgroundColor: Colors.transparent,
         builder: (
           context,
@@ -368,8 +352,6 @@ class _AllPaymentsViewState extends BaseViewState<AllPaymentsView> {
   }
 
   Future<void> _fetch() async {
-    _userData = await _appSharedData.getUserData();
-    setState(() {});
     await Provider.of<TripDataService>(context, listen: false)
         .fetchPaymentsWithUsers();
   }
