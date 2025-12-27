@@ -70,6 +70,21 @@ class _WaitingViewState extends BaseViewState<WaitingView> {
                                 height: 3.h,
                               ),
                               PageLoadingWidget(),
+                              SizedBox(
+                                height: 2.h,
+                              ),
+                              CommonButton(
+                                buttonLabel: "Back to Login",
+                                width: 100.w,
+                                onTap: () {
+                                  Navigator.pushNamedAndRemoveUntil(
+                                    context,
+                                    Routes.LOGIN_VIEW,
+                                        (route) => false,
+                                  );
+                                },
+                              ),
+
                             ],
                           ),
                         )
