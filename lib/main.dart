@@ -19,6 +19,7 @@ import 'services/user_register_service.dart';
 import 'utils/app_colors.dart';
 import 'utils/app_constants.dart';
 import 'utils/navigation_route.dart';
+import 'package:tourmate/services/weather/weather_service.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -91,6 +92,9 @@ class _TourMateAppState extends State<TourMateApp> {
           ),
           ChangeNotifierProvider(
             create: (_) => TripDataService(),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => WeatherService(),
           ),
           ChangeNotifierProvider(
             create: (_) => PostService(),
