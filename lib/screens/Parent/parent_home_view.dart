@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:persistent_bottom_nav_bar/persistent_bottom_nav_bar.dart';
 import 'package:provider/provider.dart';
+import '../../services/weather/weather_service.dart';
+import '../../widgets/weather/weather_card.dart';
 import 'package:sizer/sizer.dart';
 import 'package:tourmate/models/request/all_users_data.dart';
 import 'package:tourmate/services/Trip/trip_data_service.dart';
@@ -50,6 +52,14 @@ class _ParentHomeViewState extends BaseViewState<ParentHomeView> {
         (value) => _fetch(),
       );
     }
+    // Trigger weather fetch after first frame to avoid calling async work inside build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        Provider.of<WeatherService>(context, listen: false).fetchWeather();
+      } catch (e) {
+        // ignore
+      }
+    });
   }
 
   @override
@@ -104,6 +114,17 @@ class _ParentHomeViewState extends BaseViewState<ParentHomeView> {
                                     ),
                                   ],
                                 ),
+                              ),
+                              SizedBox(width: 2.w),
+                              Consumer<WeatherService>(
+                                builder: (context, weatherService, _) {
+                                  return WeatherCard(
+                                    weather: weatherService.currentWeather,
+                                    isLoading: weatherService.isLoading,
+                                    error: weatherService.error,
+                                    onRefresh: () => weatherService.refresh(),
+                                  );
+                                },
                               ),
                               GestureDetector(
                                 onTap: () {

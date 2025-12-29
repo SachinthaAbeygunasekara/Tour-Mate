@@ -69,6 +69,8 @@ class AppCommonData {
   static String androidChannel ="tourMate_channel";
   static String publishableKey ="pk_test_51QZoQYIrVLKMOnfao5LTDCiFYDR0JBlNqA9P19C3fc5iGPpOD3vOsu3vNDRRkR6CkxEyIeDXjVWgeWvmP9xEvW8900MYQhPsT2";
   static String stripeSecretKey ="sk_test_51QZoQYIrVLKMOnfaOdR8UJp7WuMcz3YYBiJRbWhLNX7RkJTfkHdURRsqduZ5PKphKZb6iHulJjjK6KhnAcY0qCpU00ymK3tdEY";
+  // WeatherAPI key (developer provided)
+  static String WEATHER_API_KEY = 'b6b450ca84f34886b3580606252512';
   static List<GetTripStatus> tripStatusList = [
     GetTripStatus("1", Colors.green, "Start Trip"),
     GetTripStatus("2", Colors.green, "End Trip"),

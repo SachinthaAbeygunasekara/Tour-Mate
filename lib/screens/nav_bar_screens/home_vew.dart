@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:persistent_bottom_nav_bar/persistent_bottom_nav_bar.dart';
 import 'package:provider/provider.dart';
+import '../../services/weather/weather_service.dart';
+import '../../widgets/weather/weather_card.dart';
 import 'package:sizer/sizer.dart';
 import 'package:tourmate/screens/common_screens/trip_list_view.dart';
 import 'package:tourmate/screens/trip_views/trip_detail_view.dart';
@@ -45,9 +47,16 @@ class _HomeViewState extends BaseViewState<HomeView>
 
   @override
   void initState() {
-    _getUserData();
-
     super.initState();
+    _getUserData();
+    // trigger weather fetch after first frame to avoid starting async work inside build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        Provider.of<WeatherService>(context, listen: false).fetchWeather();
+      } catch (e) {
+        // ignore
+      }
+    });
   }
 
   @override
@@ -122,6 +131,18 @@ class _HomeViewState extends BaseViewState<HomeView>
                                   ),
                                 ],
                               ),
+                            ),
+                            SizedBox(width: 2.w),
+                            // Weather card
+                            Consumer<WeatherService>(
+                              builder: (context, weatherService, _) {
+                                return WeatherCard(
+                                  weather: weatherService.currentWeather,
+                                  isLoading: weatherService.isLoading,
+                                  error: weatherService.error,
+                                  onRefresh: () => weatherService.refresh(),
+                                );
+                              },
                             ),
                             CircleAvatar(
                               radius: 6.w,
